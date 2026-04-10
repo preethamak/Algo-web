@@ -1,0 +1,384 @@
+#pragma version 10
+txn ApplicationID
+int 0
+==
+bnz main_l60
+txn OnCompletion
+int OptIn
+==
+bnz main_l59
+txn OnCompletion
+int NoOp
+==
+bnz main_l10
+txn OnCompletion
+int DeleteApplication
+==
+bnz main_l9
+txn OnCompletion
+int UpdateApplication
+==
+bnz main_l8
+txn OnCompletion
+int CloseOut
+==
+bnz main_l7
+err
+main_l7:
+int 1
+return
+main_l8:
+txn Sender
+byte "admin"
+app_global_get
+==
+assert
+int 1
+return
+main_l9:
+txn Sender
+byte "admin"
+app_global_get
+==
+assert
+int 1
+return
+main_l10:
+txna ApplicationArgs 0
+byte "purchase"
+==
+bnz main_l44
+txna ApplicationArgs 0
+byte "check_access"
+==
+bnz main_l33
+txna ApplicationArgs 0
+byte "set_price"
+==
+bnz main_l25
+txna ApplicationArgs 0
+byte "withdraw"
+==
+bnz main_l24
+txna ApplicationArgs 0
+byte "revoke"
+==
+bnz main_l16
+err
+main_l16:
+txn Sender
+byte "admin"
+app_global_get
+==
+assert
+txna ApplicationArgs 2
+btoi
+int 0
+==
+bnz main_l23
+txna ApplicationArgs 2
+btoi
+int 1
+==
+bnz main_l22
+txna ApplicationArgs 2
+btoi
+int 2
+==
+bnz main_l20
+err
+main_l20:
+txna ApplicationArgs 1
+byte "tier_2"
+int 0
+app_local_put
+main_l21:
+int 1
+return
+main_l22:
+txna ApplicationArgs 1
+byte "tier_1"
+int 0
+app_local_put
+b main_l21
+main_l23:
+txna ApplicationArgs 1
+byte "tier_0"
+int 0
+app_local_put
+b main_l21
+main_l24:
+txn Sender
+byte "admin"
+app_global_get
+==
+assert
+txna ApplicationArgs 1
+btoi
+int 0
+>
+assert
+itxn_begin
+int pay
+itxn_field TypeEnum
+txn Sender
+itxn_field Receiver
+txna ApplicationArgs 1
+btoi
+itxn_field Amount
+int 0
+itxn_field Fee
+itxn_submit
+int 1
+return
+main_l25:
+txn Sender
+byte "admin"
+app_global_get
+==
+assert
+txna ApplicationArgs 1
+btoi
+int 0
+==
+bnz main_l32
+txna ApplicationArgs 1
+btoi
+int 1
+==
+bnz main_l31
+txna ApplicationArgs 1
+btoi
+int 2
+==
+bnz main_l29
+err
+main_l29:
+byte "price_2"
+txna ApplicationArgs 2
+btoi
+app_global_put
+main_l30:
+int 1
+return
+main_l31:
+byte "price_1"
+txna ApplicationArgs 2
+btoi
+app_global_put
+b main_l30
+main_l32:
+byte "price_0"
+txna ApplicationArgs 2
+btoi
+app_global_put
+b main_l30
+main_l33:
+txna ApplicationArgs 1
+txna ApplicationArgs 2
+btoi
+int 0
+==
+bnz main_l43
+txna ApplicationArgs 2
+btoi
+int 1
+==
+bnz main_l42
+txna ApplicationArgs 2
+btoi
+int 2
+==
+bnz main_l37
+err
+main_l37:
+byte "tier_2"
+main_l38:
+app_local_get
+int 1
+==
+bnz main_l41
+byte "0"
+log
+main_l40:
+int 1
+return
+main_l41:
+byte "1"
+log
+b main_l40
+main_l42:
+byte "tier_1"
+b main_l38
+main_l43:
+byte "tier_0"
+b main_l38
+main_l44:
+global GroupSize
+int 2
+>=
+assert
+txn GroupIndex
+int 1
+-
+gtxns TypeEnum
+int pay
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns Receiver
+global CurrentApplicationAddress
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns Amount
+txna ApplicationArgs 1
+btoi
+int 0
+==
+bnz main_l58
+txna ApplicationArgs 1
+btoi
+int 1
+==
+bnz main_l57
+txna ApplicationArgs 1
+btoi
+int 2
+==
+bnz main_l48
+err
+main_l48:
+byte "price_2"
+app_global_get
+main_l49:
+>=
+assert
+txn GroupIndex
+int 1
+-
+gtxns CloseRemainderTo
+global ZeroAddress
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns RekeyTo
+global ZeroAddress
+==
+assert
+txn GroupIndex
+int 1
+-
+gtxns Sender
+txn Sender
+==
+assert
+txna ApplicationArgs 1
+btoi
+int 0
+==
+bnz main_l56
+txna ApplicationArgs 1
+btoi
+int 1
+==
+bnz main_l55
+txna ApplicationArgs 1
+btoi
+int 2
+==
+bnz main_l53
+err
+main_l53:
+txn Sender
+byte "tier_2"
+int 1
+app_local_put
+main_l54:
+txn Sender
+byte "purchased_at"
+global LatestTimestamp
+app_local_put
+byte "total_revenue"
+byte "total_revenue"
+app_global_get
+txn GroupIndex
+int 1
+-
+gtxns Amount
++
+app_global_put
+byte "total_users"
+byte "total_users"
+app_global_get
+int 1
++
+app_global_put
+int 1
+return
+main_l55:
+txn Sender
+byte "tier_1"
+int 1
+app_local_put
+b main_l54
+main_l56:
+txn Sender
+byte "tier_0"
+int 1
+app_local_put
+b main_l54
+main_l57:
+byte "price_1"
+app_global_get
+b main_l49
+main_l58:
+byte "price_0"
+app_global_get
+b main_l49
+main_l59:
+txn Sender
+byte "tier_0"
+int 0
+app_local_put
+txn Sender
+byte "tier_1"
+int 0
+app_local_put
+txn Sender
+byte "tier_2"
+int 0
+app_local_put
+txn Sender
+byte "purchased_at"
+int 0
+app_local_put
+int 1
+return
+main_l60:
+byte "admin"
+txn Sender
+app_global_put
+byte "price_0"
+int 100000
+app_global_put
+byte "price_1"
+int 500000
+app_global_put
+byte "price_2"
+int 1000000
+app_global_put
+byte "total_revenue"
+int 0
+app_global_put
+byte "total_users"
+int 0
+app_global_put
+int 1
+return

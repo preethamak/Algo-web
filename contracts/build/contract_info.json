@@ -1,0 +1,29 @@
+{
+  "name": "AlgoSecAccess",
+  "description": "Token-gated access control for AlgoSec scanner tiers",
+  "global_schema": {
+    "num_uints": 5,
+    "num_bytes": 1
+  },
+  "local_schema": {
+    "num_uints": 4,
+    "num_bytes": 0
+  },
+  "tiers": {
+    "0": {
+      "name": "Explorer",
+      "price_algo": 0,
+      "access": "Basic scanner"
+    },
+    "1": {
+      "name": "Auditor",
+      "price_algo": 5,
+      "access": "Full scanner (12 detectors)"
+    },
+    "2": {
+      "name": "Developer",
+      "price_algo": 10,
+      "access": "Full scanner + auto-fix + API"
+    }
+  }
+}

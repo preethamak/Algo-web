@@ -1,0 +1,166 @@
+.billing { padding: 48px 0 40px; }
+
+/* Network badge */
+.networkBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 2px solid var(--border-heavy);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-secondary);
+  margin-bottom: 28px;
+}
+.networkDot {
+  width: 8px;
+  height: 8px;
+  background: var(--low);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+.appId { color: var(--muted); margin-left: 6px; font-family: var(--font-mono); font-size: 11px; }
+
+/* Wallet connect */
+.connectCard { padding: 0; margin-bottom: 28px; }
+.connectInner { padding: 36px; text-align: center; }
+.connectInner h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.connectInner p { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; }
+.connectBtn { width: auto; min-width: 220px; }
+
+.walletInfo { padding: 18px 24px; margin-bottom: 28px; }
+.walletRow { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.walletLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--low); display: block; margin-bottom: 2px; }
+.walletAddr { font-family: var(--font-mono); font-size: 14px; color: var(--text); }
+
+/* Status message */
+.statusMsg { padding: 14px 20px; margin-bottom: 20px; font-size: 14px; font-weight: 600; }
+.success { border-color: var(--low); color: var(--low); background: rgba(34,197,94,0.08); }
+.error { border-color: var(--critical); color: var(--critical); background: rgba(239,68,68,0.08); }
+
+/* Tier grid */
+.tierGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 40px;
+}
+
+.tierCard {
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.featured {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow) !important;
+}
+
+.owned {
+  border-color: var(--low) !important;
+}
+
+.featuredBadge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.ownedBadge {
+  position: absolute;
+  top: -11px;
+  right: 16px;
+  background: var(--low);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.tierName { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+
+.priceRow { display: flex; align-items: baseline; gap: 8px; margin-bottom: 20px; }
+.price { font-size: 32px; font-weight: 900; font-family: var(--font-mono); }
+.priceSub { font-size: 13px; color: var(--muted); }
+
+.featureList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  margin-bottom: 24px;
+}
+.featureList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.checkIcon {
+  color: var(--accent);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.tierBtn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+
+.activeBtn {
+  border-color: var(--low) !important;
+  color: var(--low) !important;
+}
+
+/* Contract info */
+.contractInfo { padding: 28px; margin-bottom: 40px; }
+.contractInfo h3 { font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.infoItem { display: flex; flex-direction: column; gap: 2px; }
+.infoLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.infoValue { font-size: 13px; font-weight: 600; color: var(--text); }
+
+/* Terminal */
+.termCard { overflow: hidden; border-radius: var(--radius-sm); border: 2px solid var(--border-heavy); box-shadow: var(--shadow-sm); }
+.termBar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #111214; border-bottom: 2px solid var(--border-heavy); }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.termTitle { font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-left: auto; text-transform: uppercase; letter-spacing: 0.5px; }
+.termBody { padding: 16px 18px; background: #0A0B0D; font-family: var(--font-mono); font-size: 12px; line-height: 1.8; }
+.o { color: var(--text-secondary); }
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .infoGrid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .tierGrid { grid-template-columns: 1fr; }
+  .infoGrid { grid-template-columns: 1fr; }
+}

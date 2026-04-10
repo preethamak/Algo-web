@@ -1,0 +1,52 @@
+.cli { padding: 48px 0 40px; }
+.h2 { font-size: 20px; font-weight: 700; margin: 40px 0 16px; display: flex; align-items: center; gap: 8px; }
+.count { font-size: 14px; font-weight: 600; color: var(--accent); }
+
+/* Detector Grid */
+.detectorGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.detectorCard { padding: 22px; }
+.detHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.detName { font-size: 14px; font-weight: 700; }
+.detDesc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
+.syntaxBlock { background: var(--bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; }
+.syntaxLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: block; margin-bottom: 4px; }
+.syntaxCode { font-family: var(--font-mono); font-size: 12px; color: var(--teal); word-break: break-all; }
+
+/* Features */
+.featureGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.featureCard { padding: 24px; }
+.featureIcon { font-size: 28px; display: block; margin-bottom: 10px; }
+.featureCard h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.featureCard p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+/* Install */
+.installGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.installCard { padding: 20px 24px; }
+.installLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); display: block; margin-bottom: 8px; }
+.installCmd { font-family: var(--font-mono); font-size: 13px; color: var(--teal); }
+
+/* Terminal */
+.termCard { padding: 0; overflow: hidden; }
+.termBar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #111214; border-bottom: 2px solid var(--border-heavy); }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.termTitle { font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-left: auto; text-transform: uppercase; letter-spacing: 0.5px; }
+.termBody { padding: 18px; background: #0A0B0D; font-family: var(--font-mono); font-size: 12px; line-height: 1.7; color: var(--text-secondary); white-space: pre; overflow-x: auto; }
+.pr { color: var(--teal); font-weight: 700; }
+.cm { color: var(--accent); }
+.o { color: var(--text-secondary); }
+
+/* Commands */
+.cmdList { display: flex; flex-direction: column; gap: 14px; }
+.cmdCard { padding: 24px; }
+.cmdHeader { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+.cmdName { font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--accent); }
+.cmdSyntax { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); background: var(--bg); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-color); }
+.cmdDesc { font-size: 14px; color: var(--text-secondary); margin-bottom: 14px; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; gap: 14px; align-items: baseline; }
+.optFlag { font-family: var(--font-mono); font-size: 12px; color: var(--teal); background: var(--teal-muted); padding: 3px 8px; border-radius: 4px; flex-shrink: 0; }
+.optDesc { font-size: 13px; color: var(--text-secondary); }
+
+@media (max-width: 768px) {
+  .detectorGrid, .featureGrid, .installGrid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,30 @@
+.docs { padding: 48px 0 40px; }
+.layout { display: grid; grid-template-columns: 200px 1fr; gap: 40px; }
+.sidebar { position: sticky; top: 100px; height: fit-content; display: flex; flex-direction: column; gap: 4px; }
+.sideLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 10px; }
+.sideLink { padding: 8px 12px; font-size: 13px; color: var(--text-secondary); border-radius: 8px; transition: all var(--transition); }
+.sideLink:hover { color: var(--text); background: var(--surface); }
+.docSection { margin-bottom: 42px; padding-bottom: 42px; border-bottom: 2px solid var(--border-heavy); }
+.docSection:last-child { border-bottom: none; }
+.docH2 { font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+.docP { font-size: 14px; color: var(--text-secondary); line-height: 1.8; margin-bottom: 10px; }
+.detGrid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-top: 18px; }
+.detCard { padding: 20px; }
+.detCard h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.detCard p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+.sevGrid { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.sevCard { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; }
+.sevDot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.sevCard h4 { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.sevCard p { font-size: 13px; color: var(--text-secondary); }
+.stepsGrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 18px; }
+.stepCard { padding: 24px; text-align: center; }
+.stepNum { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; background: var(--accent-muted); color: var(--accent); border-radius: 50%; font-weight: 800; font-size: 14px; margin-bottom: 10px; border: 2px solid var(--accent); box-shadow: 2px 2px 0 #000; }
+.stepCard h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.stepCode { font-family: var(--font-mono); font-size: 12px; color: var(--teal); word-break: break-all; }
+@media (max-width: 768px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; flex-direction: row; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 2px solid var(--border-heavy); }
+  .sideLabel { width: 100%; }
+  .detGrid,.stepsGrid { grid-template-columns: 1fr; }
+}

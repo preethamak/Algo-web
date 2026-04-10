@@ -1,0 +1,15 @@
+.report { padding: 48px 0 40px; }
+.reportId { font-family: var(--font-mono); color: var(--teal); background: var(--teal-muted); padding: 2px 8px; border-radius: 4px; font-size: 14px; }
+.emptyCard { padding: 0; margin-top: 32px; }
+.empty { text-align: center; padding: 60px 24px; }
+.emptyIcon { font-size: 40px; display: block; margin-bottom: 12px; }
+.empty h3 { font-size: 16px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.empty p { font-size: 13px; color: var(--muted); max-width: 400px; margin: 0 auto; }
+.structTitle { font-size: 18px; font-weight: 700; margin: 40px 0 18px; text-align: center; color: var(--text-secondary); }
+.structGrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+.structCard { padding: 24px; text-align: center; }
+.structIcon { font-size: 28px; display: block; margin-bottom: 10px; }
+.structCard h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.structCard p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+@media (max-width: 768px) { .structGrid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 480px) { .structGrid { grid-template-columns: 1fr; } }

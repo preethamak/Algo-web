@@ -1,0 +1,8 @@
+.results { padding: 48px 0 40px; }
+.filters { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.filterBtn { padding: 8px 16px !important; font-size: 13px !important; }
+.emptyCard { padding: 0; }
+.empty { text-align: center; padding: 60px 24px; }
+.emptyIcon { font-size: 40px; display: block; margin-bottom: 12px; }
+.empty h3 { font-size: 16px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.empty p { font-size: 13px; color: var(--muted); max-width: 400px; margin: 0 auto; }

@@ -1,0 +1,10 @@
+.history { padding: 48px 0 40px; }
+.tableWrap { padding: 0; overflow: hidden; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th { background: var(--surface-alt); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-secondary); padding: 14px 20px; text-align: left; border-bottom: 2px solid var(--border-heavy); }
+.table td { padding: 14px 20px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+.placeholder td { border-bottom: none; }
+.empty { text-align: center; padding: 60px 24px; }
+.emptyIcon { font-size: 40px; display: block; margin-bottom: 12px; }
+.empty h3 { font-size: 16px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.empty p { font-size: 13px; color: var(--muted); max-width: 400px; margin: 0 auto; }
