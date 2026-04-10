@@ -14,11 +14,23 @@ def compile_program(client, source_code):
     resp = client.compile(source_code.decode('utf-8'))
     return base64.b64decode(resp['result'])
 
+
+def load_deployer_credentials():
+    private_key = os.environ.get("DEPLOY_PRIVATE_KEY")
+    deploy_mnemonic = os.environ.get("DEPLOY_MNEMONIC")
+
+    if not private_key and deploy_mnemonic:
+        private_key = mnemonic.to_private_key(deploy_mnemonic)
+
+    if not private_key:
+        raise RuntimeError(
+            "Missing deployer credentials. Set DEPLOY_PRIVATE_KEY or DEPLOY_MNEMONIC environment variable."
+        )
+
+    return private_key, account.address_from_private_key(private_key)
+
 def deploy():
-    with open("deploy_addr.txt", "r") as f:
-        lines = f.read().splitlines()
-        private_key = lines[0]
-        address = lines[1]
+    private_key, address = load_deployer_credentials()
         
     print(f"Waiting for funds on: {address}")
     

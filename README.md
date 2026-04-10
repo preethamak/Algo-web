@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Algo Secure Web App
 
-## Getting Started
+Next.js app for contract scanning, CLI-assisted analysis, and report tracking.
 
-First, run the development server:
+## Local Development
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Configure environment:
+
+```bash
+cp .env.example .env.local
+```
+
+3. Run dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Production Requirements
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+The `/api/cli-scan` route executes the `algosec` CLI on the server. Production must provide a runnable CLI binary.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Install `algo-secure` in the production host environment.
+- Set `ALGOSEC_CLI_CMD` to the absolute binary path (recommended).
 
-## Learn More
+Example:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+ALGOSEC_CLI_CMD=/opt/algo-secure/.venv/bin/algosec
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+If `ALGOSEC_CLI_CMD` is not set, the server tries:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. `$VIRTUAL_ENV/bin/algosec`
+2. `./.venv/bin/algosec` (from app root)
+3. `../.venv/bin/algosec`
+4. `algosec` from `PATH`
 
-## Deploy on Vercel
+If none are available, the API returns internal fallback scan output.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Vercel Deployment Checklist
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Set these environment variables in Vercel project settings:
+
+```bash
+ALGOSEC_CLI_CMD=algosec
+```
+
+Optional (for writable runtime data file location):
+
+```bash
+ALGOSEC_DATA_FILE=/tmp/algosec-db.json
+```
+
+2. Billing + entitlement flow:
+- `/api/entitlement/verify` validates paid tiers using on-chain local state.
+- Billing page issues a CLI API key for paid tiers (Auditor/Developer).
+
+3. CLI integration:
+- `POST /api/cli-scan` supports API key auth via `Authorization: Bearer <key>` or `x-api-key`.
+- Billing page shows the issued key after purchase.
+
+4. Important persistence note:
+- Default server data store is file-based and uses `/tmp` at runtime.
+- On Vercel serverless, `/tmp` is ephemeral. For durable multi-instance persistence, migrate to a hosted DB/KV.
+
+## Build
+
+```bash
+npm run build
+npm run start
+```

@@ -5,6 +5,21 @@
 .emptyIcon { font-size: 40px; display: block; margin-bottom: 12px; }
 .empty h3 { font-size: 16px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
 .empty p { font-size: 13px; color: var(--muted); max-width: 400px; margin: 0 auto; }
+.metricsCard { margin-top: 24px; padding: 18px; display: grid; gap: 8px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.metricsRow { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text-secondary); }
+.graphWrap { margin-top: 8px; display: grid; gap: 8px; }
+.graphRow { display: grid; grid-template-columns: 80px 1fr 36px; align-items: center; gap: 10px; }
+.graphLabel { font-size: 11px; color: var(--muted); font-weight: 700; }
+.graphBar { height: 10px; border-radius: 999px; background: var(--border-color); overflow: hidden; }
+.graphFill { height: 100%; background: var(--accent); }
+.graphValue { font-size: 12px; color: var(--text-secondary); text-align: right; }
+.findingsCard { margin-top: 16px; padding: 18px; }
+.findingsList { display: grid; gap: 12px; }
+.findingItem { border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; }
+.findingHeader { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.findingHeader h4 { font-size: 14px; margin: 0; }
+.findingItem p { font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
 .structTitle { font-size: 18px; font-weight: 700; margin: 40px 0 18px; text-align: center; color: var(--text-secondary); }
 .structGrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
 .structCard { padding: 24px; text-align: center; }

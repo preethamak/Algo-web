@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 
 const WalletContext = createContext();
 
@@ -7,11 +7,23 @@ export function WalletProvider({ children }) {
   const [peraWallet, setPeraWallet] = useState(null);
   const [address, setAddress] = useState(null);
   const [connecting, setConnecting] = useState(false);
+  const disconnectHandlerRef = useRef(() => setAddress(null));
+  const walletRef = useRef(null);
+
+  const attachDisconnectListener = useCallback((wallet) => {
+    const connector = wallet?.connector;
+    if (!connector) return;
+    connector.off?.("disconnect", disconnectHandlerRef.current);
+    connector.on?.("disconnect", disconnectHandlerRef.current);
+  }, []);
 
   // Lazy-load Pera wallet (it uses window)
   useEffect(() => {
+    const disconnectHandler = disconnectHandlerRef.current;
+
     import("@perawallet/connect").then(({ PeraWalletConnect }) => {
       const pw = new PeraWalletConnect();
+      walletRef.current = pw;
       setPeraWallet(pw);
 
       // Reconnect session if exists
@@ -19,12 +31,16 @@ export function WalletProvider({ children }) {
         .then((accounts) => {
           if (accounts.length) {
             setAddress(accounts[0]);
-            pw.connector?.on("disconnect", () => setAddress(null));
+            attachDisconnectListener(pw);
           }
         })
         .catch(() => {});
     });
-  }, []);
+
+    return () => {
+      walletRef.current?.connector?.off?.("disconnect", disconnectHandler);
+    };
+  }, [attachDisconnectListener]);
 
   const connect = useCallback(async () => {
     if (!peraWallet) return;
@@ -33,7 +49,7 @@ export function WalletProvider({ children }) {
       const accounts = await peraWallet.connect();
       if (accounts.length) {
         setAddress(accounts[0]);
-        peraWallet.connector?.on("disconnect", () => setAddress(null));
+        attachDisconnectListener(peraWallet);
       }
     } catch (err) {
       if (err?.data?.type !== "CONNECT_MODAL_CLOSED") {
@@ -42,7 +58,7 @@ export function WalletProvider({ children }) {
     } finally {
       setConnecting(false);
     }
-  }, [peraWallet]);
+  }, [attachDisconnectListener, peraWallet]);
 
   const disconnect = useCallback(async () => {
     if (!peraWallet) return;

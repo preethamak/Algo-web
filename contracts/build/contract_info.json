@@ -12,17 +12,17 @@
   "tiers": {
     "0": {
       "name": "Explorer",
-      "price_algo": 0,
+      "price_algo": 0.1,
       "access": "Basic scanner"
     },
     "1": {
       "name": "Auditor",
-      "price_algo": 5,
+      "price_algo": 0.5,
       "access": "Full scanner (12 detectors)"
     },
     "2": {
       "name": "Developer",
-      "price_algo": 10,
+      "price_algo": 1,
       "access": "Full scanner + auto-fix + API"
     }
   }

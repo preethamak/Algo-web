@@ -2,9 +2,9 @@
 AlgoSecAccess — Algorand Smart Contract for Token-Gated Model Access
 
 Tiers:
-  0 = Explorer (free, no purchase needed)
-  1 = Auditor  (5 ALGO)  — full scanner, 12 detectors
-  2 = Developer (10 ALGO) — full scanner + auto-fix + API access
+    0 = Explorer (0.1 ALGO)
+    1 = Auditor  (0.5 ALGO)  — full scanner, 12 detectors
+    2 = Developer (1 ALGO) — full scanner + auto-fix + API access
 
 Methods:
   purchase(tier)          — Pay ALGO in atomic group, gain tier access
@@ -243,9 +243,9 @@ if __name__ == "__main__":
         "global_schema": {"num_uints": 5, "num_bytes": 1},
         "local_schema": {"num_uints": 4, "num_bytes": 0},
         "tiers": {
-            "0": {"name": "Explorer", "price_algo": 0, "access": "Basic scanner"},
-            "1": {"name": "Auditor", "price_algo": 5, "access": "Full scanner (12 detectors)"},
-            "2": {"name": "Developer", "price_algo": 10, "access": "Full scanner + auto-fix + API"},
+            "0": {"name": "Explorer", "price_algo": 0.1, "access": "Basic scanner"},
+            "1": {"name": "Auditor", "price_algo": 0.5, "access": "Full scanner (12 detectors)"},
+            "2": {"name": "Developer", "price_algo": 1, "access": "Full scanner + auto-fix + API"},
         },
     }
     with open("build/contract_info.json", "w") as f:

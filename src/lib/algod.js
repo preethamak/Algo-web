@@ -1,5 +1,4 @@
 import algosdk from "algosdk";
-import contractInfo from "../../contracts/build/contract_info.json";
 
 // Algorand Testnet configuration
 const ALGOD_TOKEN = "";
@@ -23,46 +22,61 @@ export const CONTRACT_CONFIG = {
   },
 };
 
+function getKeyUint(kvs, key) {
+  const encoded = Buffer.from(key).toString("base64");
+  const kv = kvs.find((k) => k.key === encoded);
+  return kv ? kv.value.uint : 0;
+}
+
+/**
+ * Single read for user app local state.
+ * Returns { optedIn, access }
+ */
+export async function getAccessState(address, appId) {
+  try {
+    const info = await algodClient.accountInformation(address).do();
+    const apps = info.appsLocalState || info["apps-local-state"] || [];
+    const appState = apps.find((app) => Number(app.id) === appId);
+
+    if (!appState) {
+      return {
+        optedIn: false,
+        access: { tier0: false, tier1: false, tier2: false, purchasedAt: 0 },
+      };
+    }
+
+    const kvs = appState.keyValue || appState["key-value"] || [];
+    return {
+      optedIn: true,
+      access: {
+        tier0: getKeyUint(kvs, "tier_0") === 1,
+        tier1: getKeyUint(kvs, "tier_1") === 1,
+        tier2: getKeyUint(kvs, "tier_2") === 1,
+        purchasedAt: getKeyUint(kvs, "purchased_at"),
+      },
+    };
+  } catch {
+    return {
+      optedIn: false,
+      access: { tier0: false, tier1: false, tier2: false, purchasedAt: 0 },
+    };
+  }
+}
+
 /**
  * Check if an account has opted in to the app
  */
 export async function isOptedIn(address, appId) {
-  try {
-    const info = await algodClient.accountInformation(address).do();
-    const apps = info.appsLocalState || [];
-    return apps.some((app) => Number(app.id) === appId);
-  } catch {
-    return false;
-  }
+  const state = await getAccessState(address, appId);
+  return state.optedIn;
 }
 
 /**
  * Read user's tier access from local state
  */
 export async function getUserAccess(address, appId) {
-  try {
-    const info = await algodClient.accountInformation(address).do();
-    const apps = info.appsLocalState || [];
-    const appState = apps.find((app) => Number(app.id) === appId);
-
-    if (!appState) return { tier0: false, tier1: false, tier2: false, purchasedAt: 0 };
-
-    const kvs = appState.keyValue || [];
-    const getVal = (key) => {
-      const encoded = btoa(key);
-      const kv = kvs.find((k) => k.key === encoded);
-      return kv ? kv.value.uint : 0;
-    };
-
-    return {
-      tier0: getVal("tier_0") === 1,
-      tier1: getVal("tier_1") === 1,
-      tier2: getVal("tier_2") === 1,
-      purchasedAt: getVal("purchased_at"),
-    };
-  } catch {
-    return { tier0: false, tier1: false, tier2: false, purchasedAt: 0 };
-  }
+  const state = await getAccessState(address, appId);
+  return state.access;
 }
 
 /**

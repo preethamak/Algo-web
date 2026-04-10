@@ -1,3 +1,9 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { useWallet } from "@/components/WalletProvider";
+import { getClientIdentity } from "@/lib/clientIdentity";
+import { addUserReport, updateUserConfig } from "@/lib/userTracking";
 import styles from "./page.module.css";
 
 /* Real Algorand / AVM vulnerability detectors based on known attack vectors */
@@ -26,18 +32,233 @@ const keyFeatures = [
 ];
 
 const commands = [
-  {name:"analyze",syntax:"algosec analyze <file> [options]",desc:"Run static analysis on a PyTeal (.py), TEAL (.teal), or Beaker contract file.",opts:[{f:"--type <type>",d:"reentrancy, overflow, access, rekey, closeto, all"},{f:"--format <fmt>",d:"json, text, sarif"},{f:"--output <path>",d:"Save report to file"},{f:"--severity <level>",d:"Minimum severity: critical, high, medium, low"}]},
-  {name:"fix",syntax:"algosec fix <file> [options]",desc:"Propose auto-fix patches for detected vulnerabilities (adds missing asserts, guards).",opts:[{f:"--fix-dry-run",d:"Show proposed fixes without applying"},{f:"--max-auto-fix-tier <tier>",d:"A = safe guards only, B = logic changes, C = refactors"}]},
-  {name:"report",syntax:"algosec report <scan-id>",desc:"Retrieve or regenerate a previously generated analysis report.",opts:[{f:"--format <fmt>",d:"json, text, html, sarif"}]},
-  {name:"config",syntax:"algosec config [key] [value]",desc:"View or set analyzer configuration (severity thresholds, network, output defaults).",opts:[{f:"--reset",d:"Reset to defaults"},{f:"--network <net>",d:"mainnet, testnet, betanet"}]},
+  {name:"analyze",syntax:"algosec analyze <path> [options]",desc:"Analyze contract security posture (free basic workflow).",opts:[{f:"--type <type>",d:"Detector scope"},{f:"--format <fmt>",d:"console, json, sarif, markdown, html"},{f:"-o <file>",d:"Write report output"}]},
+  {name:"stats",syntax:"algosec stats <path>",desc:"Show concise security stats with visual summary.",opts:[{f:"--graph",d:"Show graph output when available"}]},
+  {name:"scan",syntax:"algosec scan <path> [options]",desc:"Scan contracts from a file or folder (basic workflow).",opts:[{f:"--type <type>",d:"Detector scope"},{f:"--format <fmt>",d:"console, json, sarif, markdown, html"}]},
 ];
 
+const sampleContract = `from pyteal import *
+
+def approval_program():
+    admin = Bytes("admin")
+
+    on_create = Seq([
+        App.globalPut(admin, Txn.sender()),
+        Approve(),
+    ])
+
+    on_noop = Seq([
+        If(Txn.application_args[0] == Bytes("withdraw"),
+           Return(Int(1))
+        ),
+        Approve(),
+    ])
+
+    return Cond(
+        [Txn.application_id() == Int(0), on_create],
+        [Txn.on_completion() == OnComplete.NoOp, on_noop],
+    )`;
+
 export default function CLIPage() {
+  const { address } = useWallet();
+  const identity = address || getClientIdentity();
+  const [code, setCode] = useState(sampleContract);
+  const [cliCommand, setCliCommand] = useState("analyze");
+  const [language, setLanguage] = useState("pyteal");
+  const [scanType, setScanType] = useState("all");
+  const [format, setFormat] = useState("console");
+  const [running, setRunning] = useState(false);
+  const [jobStatus, setJobStatus] = useState("");
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
+
+  const runCliScan = async (e) => {
+    e.preventDefault();
+    setError("");
+    setJobStatus("");
+    setRunning(true);
+
+    updateUserConfig(identity, { cli: { command: cliCommand, format }, scan: { language, scanType } });
+
+    try {
+      const res = await fetch("/api/cli-scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          cliCommand,
+          language,
+          scanType,
+          format,
+          address: identity,
+          contractName: "CLI Workbench contract",
+          queued: true,
+        }),
+      });
+
+      const payload = await res.json();
+      if (!res.ok) throw new Error(payload?.error || "CLI scan failed");
+
+      if (!payload?.jobId) {
+        throw new Error("No job ID returned from CLI queue.");
+      }
+
+      setJobStatus(`Queued (${payload.jobId}). Running...`);
+
+      let finished = null;
+      for (let i = 0; i < 90; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const jobRes = await fetch(`/api/cli-scan?jobId=${encodeURIComponent(payload.jobId)}`);
+        const jobPayload = await jobRes.json();
+
+        if (!jobRes.ok) {
+          throw new Error(jobPayload?.error || "Failed to read CLI job status");
+        }
+
+        setJobStatus(`Job ${jobPayload.status}...`);
+        if (jobPayload.status === "completed" || jobPayload.status === "failed") {
+          finished = jobPayload;
+          break;
+        }
+      }
+
+      if (!finished) {
+        throw new Error("CLI job timed out while waiting for completion.");
+      }
+
+      if (finished.status === "failed") {
+        throw new Error(finished.error || "CLI job failed.");
+      }
+
+      setJobStatus("Completed");
+      setResult(finished.result);
+
+      const normalizedOutput = finished.result?.parsed || {
+        summary: { findings: 0, critical: 0, high: 0, medium: 0, low: 0 },
+        findings: [],
+        rawStdout: finished.result?.stdout,
+      };
+
+      const report = addUserReport(identity, {
+        source: "cli",
+        contractName: "CLI Workbench contract",
+        language,
+        scanType,
+        summary: normalizedOutput.summary,
+        findings: normalizedOutput.findings || [],
+        output: normalizedOutput,
+        command: finished.result?.command,
+        meta: { source: finished.result?.source, exitCode: finished.result?.exitCode },
+      });
+      sessionStorage.setItem("algosec:lastReportId", finished.result?.reportId || report.id);
+    } catch (err) {
+      setError(err.message || "Unable to run CLI scan.");
+    } finally {
+      setRunning(false);
+    }
+  };
+
   return (
     <div className={`container ${styles.cli}`}>
       <span className="section-label">DETECTORS & CLI</span>
       <h1 className="section-title" style={{marginTop:8}}>Algorand contract detectors</h1>
       <p className="section-subtitle" style={{marginTop:12,marginBottom:40}}>12 built-in detectors targeting real Algorand AVM attack vectors. Each detector maps to documented exploit patterns from mainnet incidents and audit findings.</p>
+
+      <h2 className={styles.h2}>CLI Scan Workbench</h2>
+      <p className="section-subtitle" style={{ marginTop: -8, marginBottom: 12 }}>
+        Basic static scan commands are free. AI workflow commands require paid access.
+      </p>
+      <p className="section-subtitle" style={{ marginTop: 0, marginBottom: 18 }}>
+        Website exposes basic scan workflows. For full access commands (on-chain scans, deployment helpers, serve mode), install and run local CLI: <strong>pip install algo-secure</strong> then <strong>algosec --help</strong>.
+      </p>
+      <form className={`card ${styles.cliWorkbench}`} onSubmit={runCliScan}>
+        <div className={styles.actions}>
+          {["analyze", "scan", "stats"].map((cmd) => (
+            <button
+              key={cmd}
+              type="button"
+              className={`btn ${cliCommand === cmd ? "btn-primary" : "btn-outline"}`}
+              onClick={() => setCliCommand(cmd)}
+            >
+              {cmd}
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.controls}>
+          <select className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="pyteal">.py (PyTeal)</option>
+          </select>
+          <select className="input" value={scanType} onChange={(e) => setScanType(e.target.value)}>
+            <option value="all">all</option>
+            <option value="access">access</option>
+            <option value="reentrancy">reentrancy</option>
+            <option value="overflow">overflow</option>
+            <option value="unchecked">unchecked</option>
+            <option value="gas">gas</option>
+          </select>
+          <select className="input" value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="console">console</option>
+            <option value="json">json</option>
+            <option value="markdown">markdown</option>
+            <option value="html">html</option>
+            <option value="sarif">sarif</option>
+          </select>
+        </div>
+
+        <textarea
+          className={styles.editor}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          spellCheck={false}
+          rows={14}
+          required
+        />
+
+        <div className={styles.actions}>
+          <button type="button" className="btn btn-outline" onClick={() => setCode(sampleContract)}>
+            Load sample
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={running}>
+            {running ? "Running CLI..." : "Run CLI Scan"}
+          </button>
+        </div>
+
+        {error && <p className={styles.error}>{error}</p>}
+        {jobStatus && <p className={styles.error} style={{ color: "var(--text-secondary)" }}>{jobStatus}</p>}
+      </form>
+
+      {result && (
+        <div className={`card ${styles.outputCard}`}>
+          <div className={styles.outputMeta}>
+            <strong>Command:</strong> <code>{result.command}</code>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(result.stdout || "");
+                  setJobStatus("CLI output copied to clipboard.");
+                } catch {
+                  setError("Could not copy CLI output.");
+                }
+              }}
+            >
+              Copy Raw Output
+            </button>
+          </div>
+
+          <pre className={styles.stdout}><code>{result.stdout || "(no output)"}</code></pre>
+          {result.stderr ? <pre className={styles.stderr}><code>{result.stderr}</code></pre> : null}
+
+          <div style={{ marginTop: 10 }}>
+            <Link href="/history" className="section-label">View tracked scan history →</Link>
+          </div>
+        </div>
+      )}
 
       {/* Core Detectors Table */}
       <h2 className={styles.h2}>Core Detectors <span className={styles.count}>({coreDetectors.length})</span></h2>
@@ -72,7 +293,7 @@ export default function CLIPage() {
       {/* Installation */}
       <h2 className={styles.h2}>Installation</h2>
       <div className={styles.installGrid}>
-        {[{l:"pip",c:"pip install algosec-cli"},{l:"npx",c:"npx algosec analyze contract.py"},{l:"docker",c:"docker run algosec/cli analyze contract.py"}].map(m=>(
+        {[{l:"pip",c:"pip install algo-secure"},{l:"scan",c:"algosec analyze contracts/contract.py --severity high"},{l:"serve",c:"algosec serve"}].map(m=>(
           <div key={m.l} className={`card ${styles.installCard}`}>
             <span className={styles.installLabel}>{m.l}</span>
             <code className={styles.installCmd}>{m.c}</code>
@@ -133,6 +354,9 @@ export default function CLIPage() {
           </div>
         ))}
       </div>
+      <p className="section-subtitle" style={{ marginTop: 14 }}>
+        Web UI intentionally exposes only basic commands (`analyze`, `scan`, `stats`). For full command set use local CLI: `pip install algo-secure` and run `algosec --help`.
+      </p>
     </div>
   );
 }
