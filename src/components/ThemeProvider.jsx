@@ -5,8 +5,8 @@ const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    if (typeof window === "undefined") return "dark";
-    return localStorage.getItem("ag-theme") || "dark";
+    if (typeof window === "undefined") return "light";
+    return localStorage.getItem("ag-theme") || "light";
   });
 
   useEffect(() => {

@@ -23,31 +23,17 @@ export default function HomePage() {
         <div className={styles.heroRight}>
           <div className={`card ${styles.mascotCard}`}>
             <span className={styles.mascotLabel}>MR. ALGO</span>
-            <Image
-              src="/mascot.jpg"
-              alt="Mr. Algo mascot"
-              width={280}
-              height={280}
-              className={styles.mascotImg}
-              priority
-            />
+            <div className={styles.mascotFrame}>
+              <Image
+                src="/image.png"
+                alt="Mr. Algo mascot"
+                fill
+                className={styles.mascotImg}
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+              />
+            </div>
           </div>
-        </div>
-      </section>
-
-      {/* ===== METRIC CHIPS ===== */}
-      <section className={`container ${styles.chips}`}>
-        <div className={`card ${styles.chip}`}>
-          <span className={styles.chipLabel}>DETECTORS</span>
-          <strong>12 active checks</strong>
-        </div>
-        <div className={`card ${styles.chip}`}>
-          <span className={styles.chipLabel} style={{color:"var(--high)"}}>HIGHEST RISK</span>
-          <strong>2 critical findings</strong>
-        </div>
-        <div className={`card ${styles.chip}`}>
-          <span className={styles.chipLabel} style={{color:"var(--critical)"}}>POSTURE</span>
-          <strong>Review required</strong>
         </div>
       </section>
 
@@ -66,7 +52,7 @@ export default function HomePage() {
               </div>
               <div className={styles.termBody}>
                 <div className={styles.cmdLine}><span className={styles.prompt}>$</span> <span className={styles.cmd}>algosec analyze contracts/Vault.py</span></div>
-                <div className={styles.out}>&nbsp;&nbsp;# detectors loaded: 12</div>
+                <div className={styles.out}>&nbsp;&nbsp;# detectors loaded: 16</div>
                 <div className={styles.out}>&nbsp;&nbsp;# critical: 2</div>
                 <div className={styles.out}>&nbsp;&nbsp;# high: 7</div>
                 <div className={styles.out}>&nbsp;&nbsp;# score: 74 / 100</div>
@@ -76,30 +62,6 @@ export default function HomePage() {
                 <div className={styles.out}>&nbsp;&nbsp;# proposed edits: 3</div>
                 <div className={styles.out}>&nbsp;&nbsp;# write operations: 0</div>
               </div>
-            </div>
-          </div>
-
-          {/* Coverage sidebar */}
-          <div className={`card ${styles.coverage}`}>
-            <h3 className={styles.covTitle}>Detector<br/>coverage snapshot</h3>
-            <span className={styles.covSub}>CURRENT DATASET</span>
-            <div className={styles.sevBars}>
-              {[
-                {l:"CRITICAL",c:"var(--critical)",w:"30%",n:"2"},
-                {l:"HIGH",c:"var(--high)",w:"85%",n:"7"},
-                {l:"MEDIUM",c:"var(--medium)",w:"15%",n:"1"},
-                {l:"LOW",c:"var(--low)",w:"30%",n:"2"},
-              ].map(s=>(
-                <div key={s.l} className={styles.sevRow}>
-                  <span className={styles.sevLabel}>{s.l}</span>
-                  <div className={styles.sevTrack}><div className={styles.sevFill} style={{background:s.c,width:s.w}}/></div>
-                  <span className={styles.sevNum}>{s.n}</span>
-                </div>
-              ))}
-            </div>
-            <div className={styles.covFooter}>
-              <div><span className={styles.covBig}>12</span><span className={styles.covSmall}>Total</span></div>
-              <div><span className={styles.covBig}>12</span><span className={styles.covSmall}>findings</span></div>
             </div>
           </div>
         </div>
@@ -113,7 +75,7 @@ export default function HomePage() {
         <div className={styles.phases}>
           {[
             {ph:"01",t:"Code Input & Parsing",d:"Paste your PyTeal or TEAL contract. The parser validates syntax and builds the AST for analysis."},
-            {ph:"02",t:"Static Analysis",d:"12 detectors scan for reentrancy, unchecked math, access control violations, and ABI misuse."},
+            {ph:"02",t:"Static Analysis",d:"16 detectors scan for reentrancy, unchecked math, access control violations, and ABI misuse."},
             {ph:"03",t:"Severity Classification",d:"Findings are classified as Critical, High, Medium, or Low and grouped into triage lanes."},
             {ph:"04",t:"Report Generation",d:"Structured reports with line-level fix recommendations exported as JSON or text."},
           ].map(s=>(
@@ -135,7 +97,7 @@ export default function HomePage() {
         <div className={styles.cmdGrid}>
           <div className={styles.cmdPaths}>
             {[
-              {n:"Path 1",c:"algosec analyze contracts/Vault.py",d:"Run all 12 detectors against a PyTeal contract file."},
+              {n:"Path 1",c:"algosec analyze contracts/Vault.py",d:"Run all 16 detectors against a PyTeal contract file."},
               {n:"Path 2",c:"algosec analyze contracts/Token.teal --type reentrancy",d:"Check for reentrancy and state manipulation vulnerabilities."},
               {n:"Path 3",c:"algosec analyze contracts/AMM.py --format json",d:"Generate machine-readable JSON output for CI pipelines."},
               {n:"Path 4",c:"algosec analyze contracts/ --depth 3 --all",d:"Deep recursive scan across an entire contracts directory."},

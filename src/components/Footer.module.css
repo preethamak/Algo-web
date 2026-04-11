@@ -4,10 +4,17 @@
   margin-top: 80px;
 }
 
-.bottom {
+.mainGrid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.1fr) minmax(320px, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.brandBlock {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .brandRow {
@@ -37,13 +44,13 @@
 .desc {
   font-size: 13px;
   color: var(--text-secondary);
-  max-width: 400px;
+  max-width: 460px;
 }
 
 .linkGroups {
   display: flex;
+  justify-content: flex-end;
   gap: 48px;
-  margin-top: 8px;
 }
 
 .linkGroup {
@@ -69,9 +76,11 @@
 .copy {
   font-size: 12px;
   color: var(--muted);
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 @media (max-width: 768px) {
+  .mainGrid { grid-template-columns: 1fr; gap: 20px; }
+  .brandBlock { gap: 10px; }
   .linkGroups { flex-direction: column; gap: 24px; }
 }

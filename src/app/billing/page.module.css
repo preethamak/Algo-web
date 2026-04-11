@@ -148,6 +148,33 @@
 .infoLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .infoValue { font-size: 13px; font-weight: 600; color: var(--text); }
 
+.agentBlock {
+  border: 2px solid var(--border-heavy);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  padding: 16px 18px;
+}
+
+.agentText {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+  line-height: 1.7;
+}
+
+.agentList {
+  list-style: disc;
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.agentList li {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 /* Terminal */
 .termCard { overflow: hidden; border-radius: var(--radius-sm); border: 2px solid var(--border-heavy); box-shadow: var(--shadow-sm); }
 .termBar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #111214; border-bottom: 2px solid var(--border-heavy); }

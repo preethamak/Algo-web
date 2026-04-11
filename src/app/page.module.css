@@ -21,6 +21,7 @@
   display: block;
 }
 .heroTitle {
+  font-family: var(--font-display);
   font-size: 52px;
   font-weight: 900;
   line-height: 1.05;
@@ -39,9 +40,8 @@
 
 .heroRight { display: flex; justify-content: center; }
 .mascotCard {
-  padding: 16px;
+  padding: 14px;
   text-align: center;
-  max-width: 380px;
   width: 100%;
   overflow: hidden;
 }
@@ -52,15 +52,24 @@
   text-transform: uppercase;
   color: var(--muted);
   display: block;
-  margin-bottom: 12px;
-  text-align: left;
-  padding-left: 8px;
+  margin-bottom: 10px;
+  text-align: center;
 }
+
+.mascotFrame {
+  position: relative;
+  width: 100%;
+  min-height: 460px;
+  border: 2px solid var(--border-heavy);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ddd;
+}
+
 .mascotImg {
   width: 100%;
-  height: auto;
-  border-radius: 10px;
-  object-fit: contain;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Chips */
@@ -92,7 +101,7 @@
 .preview { margin-bottom: 72px; }
 .previewGrid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 .terminal { padding: 0; overflow: hidden; }
@@ -219,6 +228,7 @@
 }
 @media (max-width: 768px) {
   .heroTitle { font-size: 36px; letter-spacing: -1px; }
+  .mascotFrame { min-height: 340px; }
   .chips { grid-template-columns: 1fr; }
   .previewGrid { grid-template-columns: 1fr; }
   .phases { grid-template-columns: 1fr; }

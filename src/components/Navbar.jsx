@@ -10,6 +10,7 @@ const links = [
   { label: "Experience", href: "/" },
   { label: "Workbench", href: "/scan" },
   { label: "Billing", href: "/billing" },
+  { label: "Profile", href: "/profile" },
   { label: "Detectors", href: "/cli" },
   { label: "Docs", href: "/docs" },
 ];
@@ -24,7 +25,7 @@ export default function Navbar() {
     () => true,
     () => false
   );
-  const displayTheme = isHydrated ? theme : "dark";
+  const displayTheme = isHydrated ? theme : "light";
 
   return (
     <header className={styles.header}>

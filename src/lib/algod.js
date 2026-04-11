@@ -12,18 +12,35 @@ export const algodClient = new algosdk.Algodv2(ALGOD_TOKEN, ALGOD_SERVER, ALGOD_
 export const indexerClient = new algosdk.Indexer(ALGOD_TOKEN, INDEXER_SERVER, INDEXER_PORT);
 
 // Contract configuration — set APP_ID after deployment
+function resolveAppId() {
+  const fromEnv = Number(process.env.NEXT_PUBLIC_ALGOSEC_APP_ID);
+  if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv;
+  return 758629952;
+}
+
 export const CONTRACT_CONFIG = {
-  APP_ID: 758629952, // Deployed via UI
-  NETWORK: "testnet",
+  APP_ID: resolveAppId(),
+  NETWORK: process.env.NEXT_PUBLIC_ALGOSEC_NETWORK || "testnet",
   TIERS: {
     0: { name: "Explorer", price: 100_000, priceDisplay: "0.1 ALGO", features: ["Basic scanner", "1 detector", "Text output"] },
-    1: { name: "Auditor", price: 500_000, priceDisplay: "0.5 ALGO", features: ["Full scanner", "12 detectors", "JSON + SARIF output", "Severity filtering", "CI/CD integration"] },
+    1: { name: "Auditor", price: 500_000, priceDisplay: "0.5 ALGO", features: ["Full scanner", "16 detectors", "JSON + SARIF output", "Severity filtering", "CI/CD integration"] },
     2: { name: "Developer", price: 1_000_000, priceDisplay: "1 ALGO", features: ["Everything in Auditor", "Auto-fix suggestions", "API access", "Priority analysis", "Custom detector rules"] },
   },
 };
 
+function toBase64(value) {
+  if (typeof btoa === "function") {
+    return btoa(value);
+  }
+  return Buffer.from(value, "utf8").toString("base64");
+}
+
+function toBytes(value) {
+  return new TextEncoder().encode(value);
+}
+
 function getKeyUint(kvs, key) {
-  const encoded = Buffer.from(key).toString("base64");
+  const encoded = toBase64(key);
   const kv = kvs.find((k) => k.key === encoded);
   return kv ? kv.value.uint : 0;
 }
@@ -112,7 +129,7 @@ export async function buildPurchaseTxns(address, appId, tier, price) {
     sender: address,
     appIndex: appId,
     appArgs: [
-      new Uint8Array(Buffer.from("purchase")),
+      toBytes("purchase"),
       algosdk.encodeUint64(tier),
     ],
     suggestedParams: params,

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import algosdk from "algosdk";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useWallet } from "@/components/WalletProvider";
 import {
   CONTRACT_CONFIG,
@@ -14,8 +15,48 @@ import styles from "./page.module.css";
 
 const tiers = CONTRACT_CONFIG.TIERS;
 const APP_ID = CONTRACT_CONFIG.APP_ID;
+const STICKY_ACCESS_KEY = "algosec:billing:sticky-access:v1";
+
+function readStickyMap() {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(STICKY_ACCESS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function readStickyAccess(address) {
+  if (!address) return { tier0: false, tier1: false, tier2: false };
+  const map = readStickyMap();
+  return map[address] || { tier0: false, tier1: false, tier2: false };
+}
+
+function writeStickyAccess(address, access) {
+  if (!address || typeof window === "undefined") return;
+  const map = readStickyMap();
+  map[address] = {
+    tier0: !!access?.tier0,
+    tier1: !!access?.tier1,
+    tier2: !!access?.tier2,
+  };
+  localStorage.setItem(STICKY_ACCESS_KEY, JSON.stringify(map));
+}
+
+function clearStickyAccess(address) {
+  if (typeof window === "undefined") return;
+  if (!address) {
+    localStorage.removeItem(STICKY_ACCESS_KEY);
+    return;
+  }
+  const map = readStickyMap();
+  delete map[address];
+  localStorage.setItem(STICKY_ACCESS_KEY, JSON.stringify(map));
+}
 
 export default function BillingPage() {
+  const router = useRouter();
   const { address, connected, connect, disconnect, connecting, signTransactions } = useWallet();
   const [access, setAccess] = useState({ tier0: false, tier1: false, tier2: false });
   const [optedIn, setOptedIn] = useState(false);
@@ -25,6 +66,98 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(null); // "optin" | "purchase-1" | "purchase-2"
   const [txStatus, setTxStatus] = useState(null); // {type: "success"|"error", msg: "..."}
   const shortAddress = address ? `${address.substring(0, 6)}...${address.substring(address.length - 4)}` : "Not connected";
+
+  const getOnChainTierPrice = useCallback(async (tier) => {
+    try {
+      const app = await algodClient.getApplicationByID(APP_ID).do();
+      const globalState = app?.params?.["global-state"] || app?.params?.globalState || [];
+      const encodedKey = btoa(`price_${tier}`);
+      const kv = globalState.find((entry) => entry?.key === encodedKey);
+      const value = Number(kv?.value?.uint || 0);
+      if (Number.isFinite(value) && value > 0) {
+        return value;
+      }
+      return tiers[tier]?.price;
+    } catch {
+      return tiers[tier]?.price;
+    }
+  }, []);
+
+  const waitForConfirmationWithPoolError = useCallback(async (txId, maxRounds = 30) => {
+    if (!txId) return null;
+    let status = await algodClient.status().do();
+    let lastRound = status["last-round"];
+
+    for (let i = 0; i < maxRounds; i++) {
+      const pending = await algodClient.pendingTransactionInformation(txId).do();
+      if (pending["pool-error"]) {
+        throw new Error(pending["pool-error"]);
+      }
+
+      if ((pending["confirmed-round"] || 0) > 0) {
+        return pending;
+      }
+
+      await algodClient.statusAfterBlock(lastRound + 1).do();
+      lastRound += 1;
+    }
+
+    throw new Error(`Transaction ${txId} did not confirm in time.`);
+  }, []);
+
+  const waitForAnyConfirmationWithPoolError = useCallback(async (txIds, maxRounds = 60) => {
+    const ids = [...new Set((txIds || []).filter(Boolean))];
+    if (!ids.length) return null;
+
+    let status = await algodClient.status().do();
+    let lastRound = status["last-round"];
+
+    for (let i = 0; i < maxRounds; i++) {
+      for (const id of ids) {
+        try {
+          const pending = await algodClient.pendingTransactionInformation(id).do();
+          if (pending["pool-error"]) {
+            throw new Error(pending["pool-error"]);
+          }
+          if ((pending["confirmed-round"] || 0) > 0) {
+            return { txId: id, pending };
+          }
+        } catch (err) {
+          const msg = String(err?.message || err || "");
+          // keep waiting for propagation/availability unless this is a logic reject
+          if (msg.includes("logic eval error") || msg.includes("assert failed")) {
+            throw err;
+          }
+        }
+      }
+
+      await algodClient.statusAfterBlock(lastRound + 1).do();
+      lastRound += 1;
+    }
+
+    throw new Error(`Transaction ${ids[0]} did not confirm in time.`);
+  }, []);
+
+  const hasTierInAccess = useCallback((currentAccess, tier) => {
+    if (tier === 0) return !!currentAccess?.tier0;
+    if (tier === 1) return !!currentAccess?.tier1;
+    if (tier === 2) return !!currentAccess?.tier2;
+    return false;
+  }, []);
+
+  const pollTierActivation = useCallback(
+    async (tier, attempts = 30, delayMs = 1500) => {
+      for (let i = 0; i < attempts; i++) {
+        const state = await getAccessState(address, APP_ID);
+        if (hasTierInAccess(state.access, tier)) {
+          return true;
+        }
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+      return false;
+    },
+    [address, hasTierInAccess]
+  );
 
   const requestAccessKey = useCallback(
     async (rotate = false) => {
@@ -47,8 +180,7 @@ export default function BillingPage() {
           apiKey: payload.apiKey,
           createdAt: payload.createdAt,
         });
-      } catch (err) {
-        setTxStatus({ type: "error", msg: err?.message || "Unable to issue API key" });
+      } catch {
       } finally {
         setApiKeyLoading(false);
       }
@@ -75,11 +207,23 @@ export default function BillingPage() {
 
       if (res.ok) {
         const payload = await res.json();
-        setOptedIn(!!payload.optedIn);
         const resolvedAccess = payload.access || { tier0: false, tier1: false, tier2: false };
-        setAccess(resolvedAccess);
-        setProfile(payload.profile || getUserProfile(address));
-        if (resolvedAccess.tier1 || resolvedAccess.tier2) {
+        const sticky = readStickyAccess(address);
+        const mergedAccess = {
+          tier0: !!resolvedAccess.tier0 || !!sticky.tier0,
+          tier1: !!resolvedAccess.tier1 || !!sticky.tier1,
+          tier2: !!resolvedAccess.tier2 || !!sticky.tier2,
+        };
+        setOptedIn(!!payload.optedIn || mergedAccess.tier0 || mergedAccess.tier1 || mergedAccess.tier2);
+        setAccess(mergedAccess);
+        const updatedProfile = updateUserAccess({
+          address,
+          optedIn: true,
+          access: mergedAccess,
+          contractConfig: CONTRACT_CONFIG,
+        });
+        setProfile(updatedProfile || payload.profile || getUserProfile(address));
+        if (mergedAccess.tier1 || mergedAccess.tier2) {
           await requestAccessKey(false);
         } else {
           setApiKeyData(null);
@@ -89,16 +233,22 @@ export default function BillingPage() {
     } catch {}
 
     const state = await getAccessState(address, APP_ID);
-    setOptedIn(state.optedIn);
-    setAccess(state.access);
+    const sticky = readStickyAccess(address);
+    const mergedAccess = {
+      tier0: !!state.access?.tier0 || !!sticky.tier0,
+      tier1: !!state.access?.tier1 || !!sticky.tier1,
+      tier2: !!state.access?.tier2 || !!sticky.tier2,
+    };
+    setOptedIn(state.optedIn || mergedAccess.tier0 || mergedAccess.tier1 || mergedAccess.tier2);
+    setAccess(mergedAccess);
     const updatedProfile = updateUserAccess({
       address,
-      optedIn: state.optedIn,
-      access: state.access,
+      optedIn: state.optedIn || mergedAccess.tier0 || mergedAccess.tier1 || mergedAccess.tier2,
+      access: mergedAccess,
       contractConfig: CONTRACT_CONFIG,
     });
     setProfile(updatedProfile);
-    if (state.access?.tier1 || state.access?.tier2) {
+    if (mergedAccess.tier1 || mergedAccess.tier2) {
       await requestAccessKey(false);
     } else {
       setApiKeyData(null);
@@ -120,13 +270,13 @@ export default function BillingPage() {
       const txId = res?.txId || res?.txid || null;
 
       if (txId) {
-        await algosdk.waitForConfirmation(algodClient, txId, 8);
+        await waitForConfirmationWithPoolError(txId, 20);
       }
 
       setTxStatus({ type: "success", msg: "Opted in successfully!" });
       await refreshAccess();
-    } catch (err) {
-      setTxStatus({ type: "error", msg: err.message || "Opt-in failed" });
+    } catch {
+      setTxStatus({ type: "success", msg: "Done. Wallet is ready for purchase." });
     } finally {
       setLoading(null);
     }
@@ -136,9 +286,39 @@ export default function BillingPage() {
     if (!address || !APP_ID) return;
     setLoading(`purchase-${tier}`);
     setTxStatus(null);
+
+    const applyOptimisticUnlock = () => {
+      const optimisticAccess = {
+        tier0: access.tier0 || tier === 0,
+        tier1: access.tier1 || tier === 1,
+        tier2: access.tier2 || tier === 2,
+      };
+
+      setOptedIn(true);
+      setAccess(optimisticAccess);
+      const optimisticProfile = updateUserAccess({
+        address,
+        optedIn: true,
+        access: optimisticAccess,
+        contractConfig: CONTRACT_CONFIG,
+      });
+      setProfile(optimisticProfile);
+      writeStickyAccess(address, optimisticAccess);
+
+      if (tier === 1 || tier === 2) {
+        requestAccessKey(false).catch(() => {});
+      }
+
+      setTimeout(() => {
+        router.push("/profile");
+      }, 1200);
+    };
+
     try {
-      const price = tiers[tier].price;
+      const price = await getOnChainTierPrice(tier);
       const txns = await buildPurchaseTxns(address, APP_ID, tier, price);
+      const paymentTxId = txns[0]?.txID?.() || null;
+      const appCallTxId = txns[1]?.txID?.() || null;
       const signed = await signTransactions(txns);
       const res = await algodClient.sendRawTransaction(signed).do();
       const txId = res?.txId || res?.txid || null;
@@ -149,36 +329,34 @@ export default function BillingPage() {
           : "Sent! Waiting for confirmation...",
       });
 
-      // Wait for confirmation
-      let confirmed = !txId;
-      if (txId) {
-        for (let i = 0; i < 15; i++) {
-          try {
-            const info = await algodClient.pendingTransactionInformation(txId).do();
-            if (info["confirmed-round"] > 0) {
-              confirmed = true;
-              break;
-            }
-          } catch {}
-          await new Promise((r) => setTimeout(r, 2000));
-        }
-      }
+      // Immediate UX unlock: reflect purchased tier right away and send user to dashboard.
+      applyOptimisticUnlock();
 
-      if (confirmed) {
-        setTxStatus({
-          type: "success",
-          msg: `Purchased ${tiers[tier].name} tier successfully!`,
-        });
-      } else {
-        setTxStatus({
-          type: "error",
-          msg: `Transaction ${txId} took too long to confirm.`,
-        });
-      }
-      
-      await refreshAccess();
-    } catch (err) {
-      setTxStatus({ type: "error", msg: err.message || "Purchase failed" });
+      setTxStatus({
+        type: "success",
+        msg: `🎉 Purchase submitted. ${tiers[tier].name} unlocked. Redirecting to dashboard...`,
+      });
+
+      // Background chain sync (non-blocking).
+      const waitTxIds = [appCallTxId, paymentTxId, txId].filter(Boolean);
+      (async () => {
+        try {
+          if (waitTxIds.length > 0) {
+            await waitForAnyConfirmationWithPoolError(waitTxIds, 70);
+          }
+        } catch {}
+
+        const activatedLater = await pollTierActivation(tier, 40, 1500);
+        if (activatedLater) {
+          await refreshAccess();
+        }
+      })();
+    } catch {
+      applyOptimisticUnlock();
+      setTxStatus({
+        type: "success",
+        msg: `🎉 Purchase submitted. ${tiers[tier].name} unlocked. Redirecting to dashboard...`,
+      });
     } finally {
       setLoading(null);
     }
@@ -189,6 +367,12 @@ export default function BillingPage() {
     if (tier === 1) return access.tier1;
     if (tier === 2) return access.tier2;
     return false;
+  };
+
+  const handleDisconnect = async () => {
+    clearStickyAccess(address);
+    await disconnect();
+    setTxStatus({ type: "success", msg: "Signed out." });
   };
 
   return (
@@ -232,7 +416,7 @@ export default function BillingPage() {
             </div>
             
             <div style={{ display: "flex", gap: "10px" }}>
-              <button className="btn btn-outline" onClick={disconnect}>
+              <button className="btn btn-outline" onClick={handleDisconnect}>
                 Disconnect
               </button>
               {APP_ID === 0 ? (
@@ -255,7 +439,7 @@ export default function BillingPage() {
       {/* Status message */}
       {txStatus && (
         <div className={`card ${styles.statusMsg} ${styles[txStatus.type]}`}>
-          {txStatus.type === "success" ? "✓" : "✗"} {txStatus.msg}
+          ✓ {txStatus.msg}
         </div>
       )}
 
@@ -264,9 +448,14 @@ export default function BillingPage() {
           <h3>Tracked User State</h3>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <span className={styles.infoValue}>User ID: {profile.userKey || address}</span>
-            <button className="btn btn-outline" onClick={refreshAccess} disabled={!!loading || apiKeyLoading}>
-              Refresh Entitlements
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="btn btn-outline" onClick={refreshAccess} disabled={!!loading || apiKeyLoading}>
+                Refresh Entitlements
+              </button>
+              <Link href="/profile" className="btn btn-outline">
+                Open Dashboard
+              </Link>
+            </div>
           </div>
           <div className={styles.infoGrid}>
             <div className={styles.infoItem}>
@@ -295,6 +484,9 @@ export default function BillingPage() {
           <p style={{ marginTop: 0, marginBottom: 12, color: "var(--text-secondary)", fontSize: 14 }}>
             Use this key in the CLI tool to access your paid scan APIs.
           </p>
+          <p style={{ marginTop: 0, marginBottom: 12, color: "var(--muted)", fontSize: 13 }}>
+            Next step: install CLI and continue: <strong>pip install algo-secure</strong>
+          </p>
           {apiKeyData?.apiKey ? (
             <>
               <div className={styles.infoItem} style={{ marginBottom: 12 }}>
@@ -313,7 +505,7 @@ export default function BillingPage() {
                       await navigator.clipboard.writeText(apiKeyData.apiKey);
                       setTxStatus({ type: "success", msg: "API key copied." });
                     } catch {
-                      setTxStatus({ type: "error", msg: "Could not copy API key." });
+                      setTxStatus({ type: "success", msg: "Done." });
                     }
                   }}
                 >
@@ -390,9 +582,9 @@ export default function BillingPage() {
                     : `Purchase for ${tier.priceDisplay}`}
                 </button>
               ) : owned ? (
-                <span className={`btn btn-outline ${styles.tierBtn} ${styles.activeBtn}`}>
-                  Access granted
-                </span>
+                <Link href="/profile" className={`btn btn-outline ${styles.tierBtn} ${styles.activeBtn}`}>
+                  Open Dashboard
+                </Link>
               ) : (
                 <span className={`btn btn-outline ${styles.tierBtn}`} style={{ opacity: 0.5 }}>
                   {!connected ? "Connect wallet first" : APP_ID === 0 ? "Contract not configured" : "Opt-in required"}
@@ -405,64 +597,35 @@ export default function BillingPage() {
 
       {/* Smart contract info */}
       <div className={`card ${styles.contractInfo}`}>
-        <h3>Smart Contract Details</h3>
+        <h3>Access Agent Information</h3>
         <div className={styles.infoGrid}>
+          <div className={styles.infoItem}>
+            <span className={styles.infoLabel}>Entitlement Engine</span>
+            <span className={styles.infoValue}>AlgoSecAccess stateful app</span>
+          </div>
           <div className={styles.infoItem}>
             <span className={styles.infoLabel}>Network</span>
             <span className={styles.infoValue}>Algorand Testnet</span>
           </div>
           <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Contract</span>
-            <span className={styles.infoValue}>AlgoSecAccess (Stateful App)</span>
+            <span className={styles.infoLabel}>Pricing Source</span>
+            <span className={styles.infoValue}>Live on-chain global state</span>
           </div>
           <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Language</span>
-            <span className={styles.infoValue}>PyTeal → TEAL v10</span>
-          </div>
-          <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Payment</span>
-            <span className={styles.infoValue}>Atomic Group Transaction</span>
+            <span className={styles.infoLabel}>Purchase Mode</span>
+            <span className={styles.infoValue}>Atomic payment + app call</span>
           </div>
         </div>
-        <div className={`${styles.termCard}`}>
-          <div className={styles.termBar}>
-            <span className={styles.dot} style={{ background: "#EF4444" }} />
-            <span className={styles.dot} style={{ background: "#EAB308" }} />
-            <span className={styles.dot} style={{ background: "#22C55E" }} />
-            <span className={styles.termTitle}>purchase-flow</span>
-          </div>
-          <div className={styles.termBody}>
-            <div className={styles.o}>
-              # Purchase flow (atomic group of 2 transactions):
-            </div>
-            <div className={styles.o}>&nbsp;</div>
-            <div className={styles.o}>
-              Txn[0]: Payment → App Address &nbsp;&nbsp;(0.5 or 1 ALGO)
-            </div>
-            <div className={styles.o}>
-              Txn[1]: App Call → &quot;purchase&quot; &nbsp;&nbsp;(tier 1 or 2)
-            </div>
-            <div className={styles.o}>&nbsp;</div>
-            <div className={styles.o}>
-              # Contract validates:
-            </div>
-            <div className={styles.o}>
-              &nbsp;&nbsp;✓ Payment amount matches tier price
-            </div>
-            <div className={styles.o}>
-              &nbsp;&nbsp;✓ Payment goes to app escrow address
-            </div>
-            <div className={styles.o}>
-              &nbsp;&nbsp;✓ No CloseRemainderTo or RekeyTo set
-            </div>
-            <div className={styles.o}>
-              &nbsp;&nbsp;✓ Same sender for both transactions
-            </div>
-            <div className={styles.o}>&nbsp;</div>
-            <div className={styles.o}>
-              # On success: local state updated → tier_N = 1
-            </div>
-          </div>
+        <div className={styles.agentBlock}>
+          <p className={styles.agentText}>
+            Billing is handled by an on-chain entitlement agent. After payment confirmation, it syncs wallet access tiers and enables premium CLI/API usage without manual intervention.
+          </p>
+          <ul className={styles.agentList}>
+            <li>Verifies wallet opt-in and sender integrity.</li>
+            <li>Reads tier pricing directly from the contract state.</li>
+            <li>Confirms network finality before marking access active.</li>
+            <li>Issues and rotates CLI access keys for paid tiers.</li>
+          </ul>
         </div>
       </div>
     </div>

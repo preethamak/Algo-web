@@ -20,6 +20,10 @@ const coreDetectors = [
   {name:"Timestamp Manipulation",severity:"medium",desc:"Flags business logic that depends on Global.latest_timestamp() for critical decisions. Block proposers on Algorand can manipulate the timestamp within a ±25 second window, making time-dependent logic like auction deadlines or vesting schedules exploitable.",syntax:"Assert(Global.latest_timestamp() > Int(deadline))"},
   {name:"Global State Key Collision",severity:"medium",desc:"Detects when multiple code paths write to the same global state key with different types or semantics, creating data corruption risks. Also flags contracts approaching the 64 global state key limit.",syntax:"App.globalPut(Bytes('data'), value)  # written in 2 branches with different types"},
   {name:"Unsafe Scratch Space Usage",severity:"low",desc:"Identifies scratch space usage (ScratchVar) where values are read before being written in a given execution path, which returns a default zero value. This can lead to logic errors when the zero is used in arithmetic or conditionals.",syntax:"ScratchVar().load()  # before .store() in this path"},
+  {name:"Missing App Argument Bounds Check",severity:"high",desc:"Detects direct access to Txn.application_args[N] without asserting the argument count first. Missing bounds checks can panic execution and create denial-of-service surfaces under malformed calls.",syntax:"Btoi(Txn.application_args[2])  # without Assert(Txn.application_args.length() > Int(2))"},
+  {name:"Unvalidated Inner Transaction Receiver",severity:"high",desc:"Flags inner payment or asset transfer builders where receiver/asset_receiver is not constrained to a trusted address or argument policy. This can route funds to attacker-controlled accounts.",syntax:"InnerTxnBuilder.SetFields({TxnField.receiver: Txn.accounts[1], ...})  # no allowlist/assert"},
+  {name:"Box Storage Access Control Gap",severity:"medium",desc:"Warns when box read/write operations are performed without sender authorization for sensitive namespaces. Attackers may overwrite business-critical box state when access checks are absent.",syntax:"App.box_put(Bytes('cfg'), value)  # no role/owner check"},
+  {name:"Missing ABI Selector Validation",severity:"low",desc:"Identifies ABI dispatch handlers that do not validate the first 4-byte selector before executing a branch. This increases ambiguity and may route malformed calls into unintended logic paths.",syntax:"Cond([Txn.on_completion() == OnComplete.NoOp, handler])  # selector check missing"},
 ];
 
 const keyFeatures = [
@@ -162,7 +166,7 @@ export default function CLIPage() {
     <div className={`container ${styles.cli}`}>
       <span className="section-label">DETECTORS & CLI</span>
       <h1 className="section-title" style={{marginTop:8}}>Algorand contract detectors</h1>
-      <p className="section-subtitle" style={{marginTop:12,marginBottom:40}}>12 built-in detectors targeting real Algorand AVM attack vectors. Each detector maps to documented exploit patterns from mainnet incidents and audit findings.</p>
+      <p className="section-subtitle" style={{marginTop:12,marginBottom:40}}>16 built-in detectors targeting real Algorand AVM attack vectors. Each detector maps to documented exploit patterns from mainnet incidents and audit findings.</p>
 
       <h2 className={styles.h2}>CLI Scan Workbench</h2>
       <p className="section-subtitle" style={{ marginTop: -8, marginBottom: 12 }}>
@@ -311,7 +315,7 @@ export default function CLIPage() {
         <div className={styles.termBody}>
           <div><span className={styles.pr}>$</span> <span className={styles.cm}>algosec analyze contracts/AMM.py --severity high</span></div>
           <div className={styles.o}>&nbsp;&nbsp;⠿ Loading detectors...</div>
-          <div className={styles.o}>&nbsp;&nbsp;✓ 12 detectors loaded (3 critical, 5 high, 3 medium, 1 low)</div>
+          <div className={styles.o}>&nbsp;&nbsp;✓ 16 detectors loaded (3 critical, 7 high, 4 medium, 2 low)</div>
           <div className={styles.o}>&nbsp;&nbsp;⠿ Parsing PyTeal AST...</div>
           <div className={styles.o}>&nbsp;&nbsp;⠿ Running analysis...</div>
           <div className={styles.o}></div>

@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 
 const WalletContext = createContext();
+const STICKY_ACCESS_KEY = "algosec:billing:sticky-access:v1";
 
 export function WalletProvider({ children }) {
   const [peraWallet, setPeraWallet] = useState(null);
@@ -65,6 +66,9 @@ export function WalletProvider({ children }) {
     try {
       await peraWallet.disconnect();
     } catch {}
+    try {
+      localStorage.removeItem(STICKY_ACCESS_KEY);
+    } catch {}
     setAddress(null);
   }, [peraWallet]);
 
@@ -74,7 +78,12 @@ export function WalletProvider({ children }) {
       const signedTxns = await peraWallet.signTransaction([
         txnGroups.map((txn) => ({ txn })),
       ]);
-      return signedTxns;
+
+      if (!Array.isArray(signedTxns)) {
+        return signedTxns ? [signedTxns] : [];
+      }
+
+      return signedTxns.flat().filter(Boolean);
     },
     [peraWallet]
   );

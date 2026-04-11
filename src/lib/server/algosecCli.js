@@ -119,10 +119,6 @@ function buildCliArgs({ cliCommand, targetPath, scanType, format }) {
 
   const args = [command, targetPath];
 
-  if (command === "analyze" && scanType) {
-    args.push("--type", scanType);
-  }
-
   if (command !== "stats" && format) {
     args.push("--format", format);
   }

@@ -7,7 +7,7 @@ import { WalletProvider } from "@/components/WalletProvider";
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <title>Algo-Secure — Algorand Smart Contract Security</title>
         <meta name="description" content="Algorand-native smart contract security scanner. Detect vulnerabilities in PyTeal, TEAL, and Beaker contracts with static analysis." />
